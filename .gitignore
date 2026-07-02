@@ -1,0 +1,34 @@
+# Build
+build/
+cmake-build-*/
+out/
+
+# IDE
+.vs/
+.vscode/settings.json
+.idea/
+*.swp
+*.swo
+*~
+
+# Compiled
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.dll
+*.exe
+*.pdb
+*.ilk
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Benchmark output
+benchmark_results.csv
+*.log
+
+# Generated test data
+testdata/generated/
