@@ -153,6 +153,9 @@ std::vector<SearchMatch> SearchEngine::build_matches(
 {
     std::vector<SearchMatch> matches;
     matches.reserve(match_positions.size());
+    // State for O(N) line counting across all matches in the chunk
+    size_t current_local_lines = 0;
+    const char* scan_start = chunk.data;
 
     for (size_t pos : match_positions) {
         SearchMatch m;
@@ -167,25 +170,28 @@ std::vector<SearchMatch> SearchEngine::build_matches(
         // Walk forward to find end of line (or chunk end)
         const char* chunk_end = chunk.data + chunk.length;
         const char* line_end = chunk.data + pos;
-        while (line_end < chunk_end && *line_end != '\n') {
-            ++line_end;
+        if (const void* nl = std::memchr(line_end, '\n', static_cast<size_t>(chunk_end - line_end))) {
+            line_end = static_cast<const char*>(nl);
+        } else {
+            line_end = chunk_end;
         }
 
         // ── Compute line number ──
-        // Count newlines from chunk start to match position
-        size_t local_lines = 0;
-        const char* scan = chunk.data;
+        // Continue counting newlines from where we left off (O(N) instead of O(K*N))
         const char* match_ptr = chunk.data + pos;
-        while (scan < match_ptr) {
-            const void* nl = std::memchr(scan, '\n',
-                static_cast<size_t>(match_ptr - scan));
-            if (nl == nullptr) break;
-            ++local_lines;
-            scan = static_cast<const char*>(nl) + 1;
+        while (scan_start < match_ptr) {
+            const void* nl = std::memchr(scan_start, '\n',
+                static_cast<size_t>(match_ptr - scan_start));
+            if (nl == nullptr) {
+                scan_start = match_ptr;
+                break;
+            }
+            ++current_local_lines;
+            scan_start = static_cast<const char*>(nl) + 1;
         }
 
         // 1-indexed absolute line number
-        m.line_number = chunk.preceding_newlines + local_lines + 1;
+        m.line_number = chunk.preceding_newlines + current_local_lines + 1;
 
         // Absolute byte offset in the original file
         m.byte_offset = chunk.file_offset + pos;
