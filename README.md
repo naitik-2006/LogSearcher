@@ -123,7 +123,6 @@ The following benchmarks were conducted on a **323.31 MB** generated dataset con
 | **V2_WorkSteal** | 8 | 249.4 ms | 1.30 GB/s | 124 µs | 0.1% |
 
 ### Analysis: The Impact of Task Granularity
-In interview settings, analyzing *why* a benchmark behaves a certain way is more important than raw numbers.
 1.  **Fine-Grained Tasks (16 KB):** The benchmark divides the dataset into 16 KB chunks, resulting in **over 21,000 micro-tasks**. Each chunk takes roughly **~12 microseconds** to process.
 2.  **Mutex Bottlenecks (V1):** When a task executes in just 12 microseconds, locking a central `std::mutex` across 8 threads for 21,000 tasks introduces measurable lock contention. V1 loses roughly ~30ms purely to synchronization overhead.
 3.  **Work-Stealing Superiority (V2):** Lock-free work-stealing thread pools are designed for extreme concurrency, scaling beautifully with *millions of microsecond-level tasks*. Because V2 uses lock-free `ChaseLevDeque`s with strict hardware cache-line alignment (`alignas(64)`) to eliminate false sharing, threads pop tasks locally without locking. The benchmark proves that as tasks become fine-grained (16KB), the Work-Stealing pool significantly outperforms the Mutex pool (249 ms vs 281 ms).
@@ -256,10 +255,3 @@ LogSearcher/
 
 ---
 
-## 9. Resume Highlights
-If you are adding this project to your resume, here are a few highly impactful descriptions:
-
-*   **High-Performance Systems Programming:** Designed and built a high-speed log search engine in C++20 using memory-mapped files (`mmap`/`CreateFileMapping`) and a zero-copy newline-aligned chunk splitter, achieving up to **1.35 GB/s** search throughput and significantly outperforming standard `grep` by **3.9x**.
-*   **Hardware-Aware Optimization:** Resolved severe hardware "False Sharing" bottlenecks across CPU cores in a lock-free work-stealing thread pool by aligning atomic pointers (`alignas(64)`) to distinct cache lines within a custom `ChaseLevDeque`.
-*   **Lock-Free Concurrency Engineering:** Engineered an A/B concurrency framework comparing a centralized Mutex queue with a decentralized lock-free work-stealing thread pool, utilizing atomic CAS operations for LIFO task execution and FIFO load stealing.
-*   **Benchmarking & Profiling:** Developed a custom benchmarking harness validating performance speedups and thread scaling via hardware metrics, profiling, and GoogleTest verification suites, identifying thread-contention characteristics across different task granularities.
